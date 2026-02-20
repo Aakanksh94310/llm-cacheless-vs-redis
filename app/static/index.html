@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Inference Archive | Boutique Infrastructure</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --onyx: #050505;
+            --ivory: #fafafa;
+            --gold: #b39359;
+            --muted: #71717a;
+            --border: #e4e4e7;
+        }
+        
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: var(--ivory); 
+            color: var(--onyx); 
+            margin: 0; 
+            padding: 4rem 2rem; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1200px; width: 100%; }
+
+        header { 
+            margin-bottom: 5rem; 
+            text-align: center; 
+            border-bottom: 1.5px solid var(--onyx);
+            padding-bottom: 3rem;
+        }
+        
+        .brand-label { font-size: 0.65rem; letter-spacing: 0.5em; text-transform: uppercase; font-weight: 800; margin-bottom: 1.5rem; color: var(--muted); }
+        h1 { font-family: 'Playfair Display', serif; margin: 0; font-size: 4.8rem; font-weight: 900; letter-spacing: -0.03em; line-height: 0.85; text-transform: uppercase; }
+        .dev-attribution { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.3rem; margin-top: 1.2rem; color: var(--gold); font-weight: 500; }
+        .tagline { font-size: 0.95rem; margin-top: 2.5rem; max-width: 550px; margin-left: auto; margin-right: auto; line-height: 1.8; color: var(--muted); }
+
+        /* KPI Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; border: 1px solid var(--onyx); margin-bottom: 5rem; background: white; }
+        .stat-box { padding: 3.5rem 1.5rem; text-align: center; border-right: 1px solid var(--border); position: relative; }
+        .stat-box:last-child { border-right: none; }
+        .stat-val { font-family: 'Playfair Display', serif; font-size: 3.4rem; font-weight: 700; display: block; line-height: 1; margin-bottom: 0.5rem; }
+        .stat-label { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.25em; }
+        .stat-delta { font-size: 0.65rem; color: var(--gold); font-weight: 800; text-transform: uppercase; position: absolute; top: 1.5rem; width: 100%; left: 0; }
+
+        /* Unified Control */
+        .inquiry-bar { display: flex; border-bottom: 2px solid var(--onyx); padding: 0.5rem 0; margin-bottom: 2.5rem; align-items: center; gap: 2rem; }
+        input[type="text"] { flex: 1; background: transparent; border: none; color: var(--onyx); padding: 1rem 0; font-size: 1.8rem; outline: none; font-family: 'Playfair Display', serif; font-style: italic; }
+        
+        .btn { padding: 1.2rem 3rem; cursor: pointer; border: none; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.25em; text-transform: uppercase; transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); }
+        .btn-black { background: var(--onyx); color: var(--ivory); }
+        .btn-black:hover { letter-spacing: 0.35em; background: #222; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.6rem; padding: 0.5rem 1rem; border-radius: 4px; }
+
+        /* Dual Result Display */
+        #resultPanel { margin-top: 4rem; display: none; border-top: 1px solid var(--border); padding-top: 4rem; animation: fadeIn 0.8s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+        .mode-result { padding: 2rem; border: 1px solid var(--border); border-radius: 4px; }
+        .mode-label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; margin-bottom: 1.5rem; }
+        .res-answer { font-family: 'Playfair Display', serif; font-size: 1.2rem; line-height: 1.6; color: var(--onyx); margin-bottom: 2rem; height: 150px; overflow-y: auto; }
+        .res-lat { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; color: var(--gold); }
+
+        /* Tables & Charts */
+        .comp-table { width: 100%; border-collapse: collapse; }
+        .comp-table th { text-align: left; padding: 1.2rem; font-size: 0.65rem; letter-spacing: 0.3em; color: var(--muted); border-bottom: 2px solid var(--onyx); }
+        .comp-table td { padding: 1.8rem 1.2rem; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-weight: 700; }
+        .gold-hl { color: var(--gold); }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 4rem; width: 100%; margin-top: 6rem; }
+        #vectorViz { width: 100%; height: 500px; background: white; border: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="brand-label">Archive Collection No. 01</div>
+        <h1>The Inference Archive</h1>
+        <div class="dev-attribution">Engineered by Aakanksh Singh & Bhupesh Chikara</div>
+        <p class="tagline">A comparative study in computational speed. Measuring the delta between tiered caching and direct inference.</p>
+    </header>
+    
+    <div class="stats-grid">
+        <div class="stat-box">
+            <span class="stat-delta" id="effPercent">-- Efficiency</span>
+            <span class="stat-val" id="msSaved">0s</span>
+            <span class="stat-label">Inference Avoided</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val" id="throughput">0.0</span>
+            <span class="stat-label">Total Requests</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val" id="costSaving">$0.00</span>
+            <span class="stat-label">Savings Estimate</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val" id="hitRate">0%</span>
+            <span class="stat-label">Global Hit Ratio</span>
+        </div>
+    </div>
+
+    <div class="editorial-card">
+        <div class="inquiry-bar">
+            <input type="text" id="queryInput" placeholder="Pose your inquiry here..." onkeydown="if(event.key==='Enter') runComparativeAnalysis()">
+            <button class="btn btn-black" id="runBtn" onclick="runComparativeAnalysis()">Run Comparative Analysis</button>
+        </div>
+        <div style="text-align: right;">
+            <button class="btn btn-outline" onclick="clearData()">Reset Archive Data</button>
+        </div>
+
+        <div id="resultPanel">
+            <div class="dual-grid">
+                <div class="mode-result">
+                    <div class="mode-label">Redis Optimized</div>
+                    <div class="res-answer" id="resRedisAnswer"></div>
+                    <div class="metric-label">LATENCY</div>
+                    <div class="res-lat" id="resRedisLat">0ms</div>
+                    <div id="resRedisHit" style="font-size: 0.6rem; font-weight: 800; color: var(--muted);">--</div>
+                </div>
+                <div class="mode-result">
+                    <div class="mode-label">Direct Inference (Raw)</div>
+                    <div class="res-answer" id="resRawAnswer"></div>
+                    <div class="metric-label">LATENCY</div>
+                    <div class="res-lat" id="resRawLat">0ms</div>
+                    <div style="font-size: 0.6rem; font-weight: 800; color: var(--muted);">NONE (COLD START)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div>
+            <h3>Visual Semantic Space</h3>
+            <div id="vectorViz"></div>
+        </div>
+        <div>
+            <h3>Performance DNA</h3>
+            <table class="comp-table">
+                <thead><tr><th>METRIC</th><th>REDIS</th><th>RAW</th></tr></thead>
+                <tbody>
+                    <tr><td>AVG LATENCY</td><td class="gold-hl" id="tRedLat">--</td><td id="tLessLat">--</td></tr>
+                    <tr><td>LLM CALLS</td><td class="gold-hl" id="tRedCalls">--</td><td id="tLessCalls">--</td></tr>
+                    <tr><td>HIT RATIO</td><td class="gold-hl" id="tRedHit">--</td><td>0%</td></tr>
+                    <tr><td>TOTAL COMPUTE</td><td class="gold-hl" id="tRedTotal">--</td><td id="tLessTotal">--</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function runComparativeAnalysis() {
+        const input = document.getElementById('queryInput');
+        if(!input.value) return;
+        const msg = input.value;
+        const btn = document.getElementById('runBtn');
+        const panel = document.getElementById('resultPanel');
+        
+        btn.innerText = "Analyzing Path...";
+        btn.disabled = true;
+        panel.style.display = 'block';
+        
+        document.getElementById('resRedisAnswer').innerText = "Querying Cache...";
+        document.getElementById('resRawAnswer').innerText = "Consulting LLM...";
+
+        try {
+            // Execute both in parallel for true side-by-side speed comparison
+            const [redisRes, rawRes] = await Promise.all([
+                fetch('/chat/query', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message: msg, mode: 'redis' })
+                }),
+                fetch('/chat/query', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message: msg, mode: 'redisless' })
+                })
+            ]);
+
+            const redisData = await redisRes.json();
+            const rawData = await rawRes.json();
+
+            document.getElementById('resRedisAnswer').innerText = redisData.answer;
+            document.getElementById('resRedisLat').innerText = redisData.metrics.latency_ms_total + "ms";
+            document.getElementById('resRedisHit').innerText = redisData.metrics.cache_hit_type.toUpperCase() + " PATH";
+
+            document.getElementById('resRawAnswer').innerText = rawData.answer;
+            document.getElementById('resRawLat').innerText = rawData.metrics.latency_ms_total + "ms";
+
+            input.value = "";
+            refreshData();
+            refreshVectors();
+        } catch(e) { console.error(e); }
+        finally {
+            btn.innerText = "Run Comparative Analysis";
+            btn.disabled = false;
+        }
+    }
+
+    async function refreshData() {
+        try {
+            const cacheBuster = `?t=${Date.now()}`;
+            const repRes = await fetch('/benchmark/report' + cacheBuster);
+            const report = await repRes.json();
+
+            document.getElementById('msSaved').innerText = ((report.total_ms_saved || 0) / 1000).toFixed(1) + "s";
+            document.getElementById('throughput').innerText = report.total_requests || 0;
+            document.getElementById('costSaving').innerText = "$" + ((report.total_ms_saved / 1000) * 0.05).toFixed(2);
+            
+            const redis = report.comparison.redis;
+            const raw = report.comparison.redisless;
+            const totalActual = report.summary.reduce((acc, s) => acc + (s.avg_latency_ms * s.count), 0);
+            const eff = (report.total_ms_saved / (report.total_ms_saved + totalActual || 1) * 100).toFixed(0);
+            document.getElementById('effPercent').innerText = eff + "% Efficiency";
+            document.getElementById('hitRate').innerText = (redis.count > 0 ? ((redis.hits / redis.count) * 100).toFixed(1) : 0) + "%";
+
+            document.getElementById('tRedLat').innerText = (redis.avg_lat || 0) + "ms";
+            document.getElementById('tLessLat').innerText = (raw.avg_lat || 0) + "ms";
+            document.getElementById('tRedCalls').innerText = redis.llm_calls || 0;
+            document.getElementById('tLessCalls').innerText = raw.llm_calls || 0;
+            document.getElementById('tRedHit').innerText = (redis.count > 0 ? ((redis.hits / redis.count) * 100).toFixed(0) : 0) + "%";
+            document.getElementById('tRedTotal').innerText = ((redis.total_time_ms || 0) / 1000).toFixed(1) + "s";
+            document.getElementById('tLessTotal').innerText = ((raw.total_time_ms || 0) / 1000).toFixed(1) + "s";
+        } catch(e) {}
+    }
+
+    async function refreshVectors() {
+        try {
+            const res = await fetch('/benchmark/vectors?limit=50');
+            const points = await res.json();
+            if (!points.length) return;
+            const trace = {
+                x: points.map(p => p.x), y: points.map(p => p.y), z: points.map(p => p.z),
+                text: points.map(p => p.text), mode: 'markers',
+                marker: { size: 5, color: '#b39359', opacity: 0.8 }, type: 'scatter3d'
+            };
+            const layout = {
+                margin: {l: 0, r: 0, b: 0, t: 0}, paper_bgcolor: 'white',
+                scene: { xaxis: {visible: false}, yaxis: {visible: false}, zaxis: {visible: false} }
+            };
+            Plotly.newPlot('vectorViz', [trace], layout, {displayModeBar: false});
+        } catch(e) {}
+    }
+
+    function clearData() { fetch('/benchmark/clear', {method:'POST'}).then(() => location.reload()); }
+    refreshData(); refreshVectors(); setInterval(refreshData, 5000);
+</script>
+
+</body>
+</html>
